@@ -8,81 +8,80 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;800;900&display=swap');
-        :root { --primary: #e50914; --bg: #000; --glass: rgba(15, 15, 15, 0.98); }
-        body { background: var(--bg); color: #fff; font-family: 'Urbanist', sans-serif; overflow-x: hidden; padding-bottom: 90px; -webkit-tap-highlight-color: transparent; }
-
+        :root { --primary: #e50914; --bg: #000; --card-bg: #111; --text: #fff; --glass: rgba(15, 15, 15, 0.98); }
+        .light-theme { --bg: #f3f4f6; --card-bg: #fff; --text: #111; --glass: rgba(255, 255, 255, 0.95); }
+        body { background: var(--bg); color: var(--text); font-family: 'Urbanist', sans-serif; overflow-x: hidden; padding-bottom: 90px; transition: 0.3s; }
         #splash { position: fixed; inset: 0; background: #000; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         .logo-anim { font-size: 45px; font-weight: 900; color: var(--primary); animation: pulse 1.5s infinite; }
         @keyframes pulse { 50% { transform: scale(1.05); } }
-
-        #mainGrid, #searchGrid { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); padding: 12px; }
-        .movie-card { aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; position: relative; background: #111; border: 1px solid rgba(255,255,255,0.05); cursor: pointer; }
+        #mainGrid, #searchGrid, #recommendGrid { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); padding: 12px; }
+        .movie-card { aspect-ratio: 2/3; border-radius: 12px; overflow: hidden; position: relative; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.05); }
         .q-badge { position: absolute; top: 6px; right: 6px; background: var(--primary); color: #fff; font-size: 7px; padding: 2px 6px; border-radius: 4px; font-weight: 900; z-index: 10; }
         .l-badge { position: absolute; bottom: 30px; left: 5px; background: rgba(0,0,0,0.7); color: #fff; font-size: 6px; padding: 2px 4px; border-radius: 3px; font-weight: bold; z-index: 10; }
-
         .hero { height: 50vh; position: relative; overflow: hidden; mask-image: linear-gradient(to bottom, black 85%, transparent 100%); }
-        .slide { position: absolute; inset: 0; opacity: 0; transition: 1s; background-size: cover; background-position: center; }
-        .slide.active { opacity: 1; }
-
-        /* Category CSS */
-        .cat-chip { flex: 0 0 auto; background: #111; border: 1px solid #222; padding: 8px 16px; border-radius: 50px; font-size: 11px; font-weight: 800; text-transform: uppercase; cursor: pointer; }
-        .cat-chip.active { background: var(--primary); border-color: var(--primary); }
-
-        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--glass); backdrop-filter: blur(25px); border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 12px 0; z-index: 5000; padding-bottom: 25px; }
-        .nav-item { color: #555; font-size: 9px; font-weight: 800; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .cat-chip { flex: 0 0 auto; background: var(--card-bg); border: 1px solid rgba(128,128,128,0.2); color: var(--text); padding: 8px 16px; border-radius: 50px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: var(--glass); backdrop-filter: blur(25px); border-top: 1px solid rgba(128,128,128,0.2); display: flex; justify-content: space-around; padding: 12px 0; z-index: 5000; padding-bottom: 25px; }
+        .nav-item { color: #888; font-size: 9px; font-weight: 800; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 4px; }
         .nav-item.active { color: var(--primary); }
-
-        .page-view { position: fixed; inset: 0; background: #000; z-index: 4000; display: none; overflow-y: auto; }
+        .page-view { position: fixed; inset: 0; background: var(--bg); z-index: 4000; display: none; overflow-y: auto; }
         .trailer-container { position: relative; width: 100%; padding-top: 56.25%; background: #000; }
         .trailer-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+        #notifyPop { position: fixed; top: -100px; left: 20px; right: 20px; background: var(--primary); color: #fff; padding: 15px; border-radius: 15px; z-index: 9999; display: flex; align-items: center; gap: 10px; transition: 0.5s; }
+        #notifyPop.show { top: 20px; }
+        #requestModal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 6000; display: none; align-items: center; justify-content: center; padding: 20px; }
     </style>
 </head>
-<body>
+<body class="no-scrollbar">
 
     <div id="splash"><h1 class="logo-anim">M5U</h1></div>
+    <div id="notifyPop"><i class="fa fa-bell"></i><div class="flex-1 text-[10px] font-black uppercase" id="notifyMsg">New Content Added!</div><i class="fa fa-xmark text-lg" onclick="this.parentElement.classList.remove('show')"></i></div>
 
-    <nav id="mainHeader" class="fixed top-0 w-full z-40 bg-gradient-to-b from-black to-transparent p-4 flex justify-between items-center">
-        <h1 class="text-2xl font-black italic text-red-600 tracking-tighter">MOVIES5U</h1>
-        <i class="fa fa-search text-xl" onclick="openPage('searchPage')"></i>
+    <nav id="mainHeader" class="fixed top-0 w-full z-40 bg-gradient-to-b from-black/80 to-transparent p-4 flex justify-between items-center text-white">
+        <h1 class="text-2xl font-black italic text-red-600">MOVIES5U</h1>
+        <div class="flex items-center gap-5"><i class="fa fa-moon text-xl" onclick="toggleMode()"></i><i class="fa fa-search text-xl" onclick="openPage('searchPage')"></i></div>
     </nav>
 
     <div id="page-home" class="page-sec">
         <div id="heroBox" class="hero"></div>
-
-        <div class="px-4 -mt-8 mb-6 relative z-10">
-            <a id="howToWatchLink" href="https://t.me/Howtodownloadlink01/17" target="_blank" class="block w-full bg-gradient-to-r from-red-600 to-red-900 py-3 rounded-xl font-black text-[10px] text-center uppercase shadow-lg shadow-red-900/40">
-                <i class="fa fa-play-circle mr-2"></i> How to Watch? / कैसे देखें?
-            </a>
-        </div>
-
+        <div class="px-4 -mt-8 mb-6 relative z-10"><a id="howToWatchLink" href="#" target="_blank" class="block w-full bg-gradient-to-r from-red-600 to-red-900 py-3 rounded-xl font-black text-[10px] text-center uppercase shadow-lg shadow-red-900/40">How to Watch? / कैसे देखें?</a></div>
         <div class="px-4 mb-4 flex gap-2 overflow-x-auto no-scrollbar" id="catList">
             <div class="cat-chip active" onclick="filterCat('All', this)">All</div>
-            <div class="cat-chip" onclick="filterCat('South Hindi', this)">South</div>
-            <div class="cat-chip" onclick="filterCat('Bollywood', this)">Bollywood</div>
-            <div class="cat-chip" onclick="filterCat('Hollywood', this)">Hollywood</div>
-            <div class="cat-chip" onclick="filterCat('Web Series', this)">Web Series</div>
-            <div class="cat-chip" onclick="filterCat('Anime', this)">Anime</div>
+            <div class="cat-chip" onclick="filterCat('South Hindi', this)">South</div><div class="cat-chip" onclick="filterCat('Bollywood', this)">Bollywood</div><div class="cat-chip" onclick="filterCat('Hollywood', this)">Hollywood</div><div class="cat-chip" onclick="filterCat('Web Series', this)">Web Series</div>
         </div>
-
-        <div class="px-4 mb-3 border-l-4 border-red-600 ml-4"><h3 class="text-xs font-black uppercase text-gray-400 italic tracking-widest">Latest Updates</h3></div>
         <div id="mainGrid"></div>
     </div>
 
     <div id="searchPage" class="page-view pt-20 px-4">
-        <div class="flex items-center gap-4 mb-6">
-            <i class="fa fa-arrow-left" onclick="goHome()"></i>
-            <input type="text" id="sInp" oninput="doSearch(this.value)" placeholder="Search..." class="w-full bg-[#111] p-4 rounded-2xl outline-none border border-white/5">
-        </div>
+        <div class="flex items-center gap-4 mb-6"><i class="fa fa-arrow-left text-white" onclick="goHome()"></i><input type="text" id="sInp" oninput="doSearch(this.value)" placeholder="Search..." class="w-full bg-[#111] p-4 rounded-2xl outline-none border border-white/5 text-white font-bold"></div>
+        
+        <div id="searchTitle" class="px-2 text-[10px] font-black uppercase text-red-600 mb-2 hidden tracking-widest italic">Search Results</div>
         <div id="searchGrid"></div>
+
+        <div id="recommendTitle" class="px-2 text-[10px] font-black uppercase text-gray-500 mt-6 mb-2 tracking-widest italic">Trending Now</div>
+        <div id="recommendGrid"></div>
     </div>
 
     <div id="profilePage" class="page-view pt-24 px-5">
         <h2 class="text-2xl font-black uppercase text-red-600 mb-6">User Profile</h2>
-        <div class="grid grid-cols-2 gap-3 mb-10">
-            <a id="joinTG" href="#" target="_blank" class="bg-[#24A1DE] p-4 rounded-xl flex items-center justify-center gap-3 font-bold text-xs"><i class="fab fa-telegram text-xl"></i> Telegram</a>
-            <a id="joinWA" href="#" target="_blank" class="bg-[#25D366] p-4 rounded-xl flex items-center justify-center gap-3 font-bold text-xs"><i class="fab fa-whatsapp text-xl"></i> WhatsApp</a>
+        <div class="grid grid-cols-2 gap-3 mb-6 text-white">
+            <a id="joinTG" href="#" target="_blank" class="bg-[#24A1DE] p-4 rounded-xl flex items-center justify-center gap-2 font-bold text-xs"><i class="fab fa-telegram"></i> Telegram</a>
+            <a id="joinWA" href="#" target="_blank" class="bg-[#25D366] p-4 rounded-xl flex items-center justify-center gap-2 font-bold text-xs"><i class="fab fa-whatsapp"></i> WhatsApp</a>
         </div>
-        <button onclick="goHome()" class="w-full bg-zinc-900 p-4 rounded-xl font-bold uppercase text-xs">Back to Home</button>
+        <button onclick="document.getElementById('requestModal').style.display='flex'" class="w-full bg-blue-600 p-4 rounded-xl font-black text-xs uppercase text-white mb-6"><i class="fa fa-paper-plane mr-2"></i> Request a Movie / मूवी रिक्वेस्ट करें</button>
+        <button onclick="toggleMode()" class="w-full bg-zinc-800 p-4 rounded-xl font-black text-xs uppercase text-white mb-10">Switch Theme Mode</button>
+        <button onclick="goHome()" class="w-full bg-red-600/10 text-red-600 p-4 rounded-xl font-black uppercase text-xs">Back to Home</button>
+    </div>
+
+    <div id="requestModal">
+        <div class="bg-zinc-900 p-6 rounded-2xl w-full max-w-sm border border-white/10 text-white">
+            <h3 class="text-lg font-black uppercase mb-4 text-red-600 italic">Movie Request</h3>
+            <input type="text" id="reqInput" placeholder="Enter Movie Name..." class="w-full bg-black p-4 rounded-xl outline-none border border-white/10 mb-4 text-sm font-bold">
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('requestModal').style.display='none'" class="flex-1 bg-zinc-800 p-3 rounded-xl font-black text-[10px] uppercase">Cancel</button>
+                <button onclick="sendRequest()" class="flex-1 bg-red-600 p-3 rounded-xl font-black text-[10px] uppercase">Send Request</button>
+            </div>
+        </div>
     </div>
 
     <div class="bottom-nav">
@@ -93,25 +92,24 @@
 
     <div id="streamM" class="page-view">
         <div class="relative min-h-screen pb-28">
-            <button onclick="closeStream()" class="absolute top-5 left-5 z-50 w-10 h-10 bg-black/60 rounded-full text-white flex items-center justify-center border border-white/20"><i class="fa fa-arrow-left"></i></button>
+            <button onclick="closeStream()" class="absolute top-5 left-5 z-50 w-10 h-10 bg-black/60 rounded-full text-white flex items-center justify-center"><i class="fa fa-arrow-left"></i></button>
             <div id="trailerBox" class="trailer-container hidden"><iframe id="ytFrame" src="" allowfullscreen></iframe></div>
             <div id="mPostBox" class="h-72 relative"><img id="mPost" class="w-full h-full object-cover opacity-60"><div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent"></div></div>
             <div class="p-6">
-                <h1 id="mTitle" class="text-3xl font-black italic uppercase mb-4">Title</h1>
-                <p id="mInfo" class="text-red-600 font-bold text-[10px] mb-6 uppercase tracking-widest"></p>
+                <h1 id="mTitle" class="text-3xl font-black italic uppercase mb-2">Title</h1>
+                <p id="mInfo" class="text-red-600 font-bold text-[11px] mb-6 uppercase tracking-widest"></p>
                 <div class="bg-zinc-900 border border-white/5 p-5 rounded-[25px] mb-8">
-                    <p class="text-[10px] font-black text-gray-500 uppercase mb-4 text-center">Select Quality</p>
-                    <div id="movieBox" class="grid grid-cols-2 gap-3 mb-6"></div>
-                    <div id="seriesBox" class="space-y-3"></div>
+                    <p class="text-[10px] font-black text-gray-500 uppercase mb-4 text-center">Quality Selection</p>
+                    <div id="movieBox" class="grid grid-cols-2 gap-3 mb-6"></div><div id="seriesBox" class="space-y-3"></div>
                 </div>
-                <a href="https://play.google.com/store/apps/details?id=com.rs.playerjet" target="_blank" class="block w-full bg-white text-black py-3 rounded-xl font-black text-[10px] text-center uppercase"><i class="fa fa-download mr-2"></i> Use PlayerJet (Recommended)</a>
+                <a href="https://play.google.com/store/apps/details?id=com.rs.playerjet" target="_blank" class="block w-full bg-white text-black py-4 rounded-xl font-black text-[10px] text-center uppercase">Download PlayerJet App</a>
             </div>
         </div>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getFirestore, collection, onSnapshot, query, orderBy, doc, updateDoc, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, query, orderBy, doc, updateDoc, increment, addDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyAWTbD-FW3YPEmhf4Ga4Jwd3qNw5x7s2_Q", projectId: "movies5uapp" };
         const app = initializeApp(firebaseConfig);
@@ -120,90 +118,85 @@
 
         window.onload = () => { setTimeout(()=>document.getElementById('splash').style.display='none', 1500); };
 
-        // Load Social & How to Watch
-        onSnapshot(doc(db, "system", "social_links"), (s) => { 
-            if(s.exists()){ 
-                const d = s.data(); 
-                document.getElementById('joinTG').href = d.telegram || "#"; 
-                document.getElementById('joinWA').href = d.whatsapp || "#"; 
-                if(d.howToWatch) document.getElementById('howToWatchLink').href = d.howToWatch;
-            } 
-        });
+        window.sendRequest = async () => {
+            const name = document.getElementById('reqInput').value.trim();
+            if(!name) return;
+            await addDoc(collection(db, "requests"), { movieName: name, time: Date.now() });
+            alert("Sent!"); document.getElementById('requestModal').style.display = 'none';
+        };
 
-        // Load Content
+        window.toggleMode = () => { document.body.classList.toggle('light-theme'); localStorage.setItem('theme', document.body.classList.contains('light-theme') ? 'light' : 'dark'); };
+        if(localStorage.getItem('theme') === 'light') toggleMode();
+        
+        onSnapshot(doc(db, "system", "social_links"), (s) => { if(s.exists()){ const d = s.data(); document.getElementById('joinTG').href = d.telegram || "#"; document.getElementById('joinWA').href = d.whatsapp || "#"; if(d.howToWatch) document.getElementById('howToWatchLink').href = d.howToWatch; } });
+
+        let isFirstLoad = true;
         onSnapshot(query(collection(db, "movies_pro"), orderBy("time", "desc")), (snap) => {
             master = snap.docs.map(d => ({id: d.id, ...d.data()}));
-            renderGrid(master, 'mainGrid'); 
-            renderHero();
+            if(!isFirstLoad && master.length > 0) showNotify(master[0].title);
+            renderGrid(master, 'mainGrid'); renderHero(); 
+            updateTrending();
+            isFirstLoad = false;
         });
 
-        function renderGrid(data, gridId) {
-            const el = document.getElementById(gridId);
-            el.innerHTML = data.map(m => `
-                <div class="movie-card" onclick="openDetails('${m.id}')">
-                    <div class="q-badge">${m.qualityTag || 'HD'}</div>
-                    <div class="l-badge"><i class="fa fa-volume-up"></i> ${m.audioLang || 'Hindi'}</div>
-                    <img src="${m.poster}" class="w-full h-full object-cover">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black p-2 flex items-end"><h4 class="text-[7px] font-black uppercase truncate text-white w-full">${m.title}</h4></div>
-                </div>`).join('');
+        function updateTrending() {
+            const trending = [...master].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 9);
+            renderGrid(trending, 'recommendGrid');
         }
 
-        // Category Filter Logic
-        window.filterCat = (cat, btn) => {
-            document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
-            btn.classList.add('active');
-            if(cat === 'All') renderGrid(master, 'mainGrid');
-            else renderGrid(master.filter(m => m.category === cat), 'mainGrid');
-        };
+        function showNotify(t) { const p = document.getElementById('notifyPop'); document.getElementById('notifyMsg').innerText = "New Added: " + t; p.classList.add('show'); setTimeout(()=>p.classList.remove('show'), 5000); }
+        function fixYT(u) { if(!u) return ""; let id = u.includes('v=') ? u.split('v=')[1].split('&')[0] : u.split('/').pop(); return `https://www.youtube.com/embed/${id}?autoplay=0`; }
+        
+        function renderGrid(data, gridId) { 
+            document.getElementById(gridId).innerHTML = data.map(m => `<div class="movie-card" onclick="openDetails('${m.id}')"><div class="q-badge">${m.qualityTag || 'HD'}</div><div class="l-badge"><i class="fa fa-volume-up"></i> ${m.audioLang || 'Hindi'}</div><img src="${m.poster}" class="w-full h-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-black p-2 flex items-end"><h4 class="text-[7px] font-black uppercase truncate text-white w-full">${m.title}</h4></div></div>`).join(''); 
+        }
+
+        window.filterCat = (c, b) => { document.querySelectorAll('.cat-chip').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderGrid(c === 'All' ? master : master.filter(m => m.category === c), 'mainGrid'); };
 
         window.openDetails = async (id) => {
             const m = master.find(x => x.id === id);
-            document.getElementById('mTitle').innerText = m.title; 
-            document.getElementById('mPost').src = m.poster;
+            document.getElementById('mTitle').innerText = m.title; document.getElementById('mPost').src = m.poster;
             document.getElementById('mInfo').innerText = (m.type === 'Series' ? 'Season ' + m.season : m.type) + ' • ' + m.audioLang;
+            const yf = document.getElementById('ytFrame');
+            if(m.trailer) { document.getElementById('trailerBox').classList.remove('hidden'); document.getElementById('mPostBox').classList.add('hidden'); yf.src = fixYT(m.trailer); }
+            else { document.getElementById('trailerBox').classList.add('hidden'); document.getElementById('mPostBox').classList.remove('hidden'); yf.src=""; }
             
-            const tb = document.getElementById('trailerBox'); const mp = document.getElementById('mPostBox'); const yf = document.getElementById('ytFrame');
-            if(m.trailer) { 
-                tb.classList.remove('hidden'); mp.classList.add('hidden'); 
-                let vid = m.trailer.split('v=')[1] || m.trailer.split('/').pop(); 
-                yf.src = `https://www.youtube.com/embed/${vid.split('&')[0]}?autoplay=0`; 
-            } else { tb.classList.add('hidden'); mp.classList.remove('hidden'); yf.src=""; }
-
             const mb = document.getElementById('movieBox'); const eb = document.getElementById('seriesBox');
             if(m.type === "Movie") {
                 mb.classList.remove('hidden'); eb.classList.add('hidden'); mb.innerHTML = "";
                 const qs = { q480: '480p SD', q720: '720p HD', q1080: '1080p FHD', q4k: '4K Ultra' };
-                Object.keys(qs).forEach(k => { if(m.links[k]) mb.innerHTML += `<button onclick="playVideo('${m.links[k]}')" class="bg-[#111] border border-white/5 p-4 rounded-2xl text-[10px] font-black uppercase flex items-center justify-center gap-2"><i class="fa fa-play-circle text-lg text-red-600"></i> ${qs[k]}</button>`; });
+                Object.keys(qs).forEach(k => { if(m.links[k]) mb.innerHTML += `<button onclick="playVideo('${m.links[k]}')" class="bg-[#111] border border-white/5 p-4 rounded-2xl text-[10px] font-black text-white flex items-center justify-center gap-2 active:scale-95"><i class="fa fa-play-circle text-lg text-red-600"></i> ${qs[k]}</button>`; });
             } else {
                 eb.classList.remove('hidden'); mb.classList.add('hidden');
-                eb.innerHTML = m.episodes.map(ep => `<div class="bg-[#111] p-4 rounded-xl flex justify-between items-center border border-white/5"><span class="text-[10px] font-bold text-gray-300 uppercase">${ep.name}</span><button onclick="playVideo('${ep.l4k || ep.l1 || ep.l7}')" class="bg-red-600 px-5 py-2 rounded-lg text-[9px] font-black uppercase text-white">Play</button></div>`).join('');
+                eb.innerHTML = (m.episodes || []).map(ep => `<div class="bg-[#111] p-4 rounded-xl flex justify-between items-center border border-white/5"><span class="text-[10px] font-bold text-gray-300 uppercase">${ep.name}</span><button onclick="playVideo('${ep.l4k || ep.l1 || ep.l7}')" class="bg-red-600 px-5 py-2 rounded-lg text-[9px] font-black uppercase text-white">Play</button></div>`).join('');
             }
             document.getElementById('streamM').style.display='block';
             await updateDoc(doc(db, "movies_pro", id), { views: increment(1) });
         };
 
-        window.playVideo = (url) => window.open(url.trim(), '_blank');
-        window.openPage = (pId) => { 
-            document.querySelectorAll('.page-sec, .page-view').forEach(p => p.style.display='none'); 
-            document.getElementById(pId).style.display='block'; 
-            if(pId !== 'searchPage') document.getElementById('mainHeader').style.display='none';
-        };
-        window.goHome = () => { 
-            document.querySelectorAll('.page-view').forEach(p => p.style.display='none'); 
-            document.getElementById('page-home').style.display='block'; 
-            document.getElementById('mainHeader').style.display='flex'; 
-        };
+        window.playVideo = (u) => window.open(u.trim(), '_blank');
+        window.openPage = (pId) => { document.querySelectorAll('.page-sec, .page-view').forEach(p => p.style.display='none'); document.getElementById(pId).style.display='block'; if(pId !== 'searchPage') document.getElementById('mainHeader').style.display='none'; };
+        window.goHome = () => { document.querySelectorAll('.page-view').forEach(p => p.style.display='none'); document.getElementById('page-home').style.display='block'; document.getElementById('mainHeader').style.display='flex'; };
         window.closeStream = () => { document.getElementById('streamM').style.display='none'; document.getElementById('ytFrame').src=""; };
-        window.doSearch = (val) => renderGrid(master.filter(m => m.title.toLowerCase().includes(val.toLowerCase())), 'searchGrid');
+        
+        window.doSearch = (val) => {
+            const results = master.filter(m => m.title.toLowerCase().includes(val.toLowerCase()));
+            const stitle = document.getElementById('searchTitle');
+            if(val.trim() === "") {
+                stitle.classList.add('hidden');
+                renderGrid([], 'searchGrid');
+                updateTrending();
+            } else {
+                stitle.classList.remove('hidden');
+                renderGrid(results, 'searchGrid');
+                updateTrending();
+            }
+        };
 
         function renderHero() {
             const items = master.filter(m => m.slider).slice(0,5); if(!items.length) return;
             document.getElementById('heroBox').innerHTML = items.map((m,i) => `<div class="absolute inset-0 transition-opacity duration-1000 ${i===0?'opacity-100':'opacity-0'}" id="s-${i}" style="background:linear-gradient(to bottom, black, transparent, black), url('${m.poster}') center/cover"></div>`).join('');
-            let c=0; setInterval(()=>{ 
-                if(document.getElementById(`s-${c}`)) document.getElementById(`s-${c}`).classList.replace('opacity-100','opacity-0'); 
-                c=(c+1)%items.length; 
-                if(document.getElementById(`s-${c}`)) document.getElementById(`s-${c}`).classList.replace('opacity-0','opacity-100'); 
-            }, 4000);
+            let c=0; setInterval(()=>{ if(document.getElementById(`s-${c}`)) document.getElementById(`s-${c}`).classList.replace('opacity-100','opacity-0'); c=(c+1)%items.length; if(document.getElementById(`s-${c}`)) document.getElementById(`s-${c}`).classList.replace('opacity-0','opacity-100'); }, 4000);
         }
     </script>
 </body>
